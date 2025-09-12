@@ -1,18 +1,13 @@
+
 import { Router } from 'express';
-// import * as productController from './product.controller';
+import { getProductsHandler, getProductHandler } from './product.controller';
 
-const productsRouter: Router = Router();
+const router:Router = Router();
 
-// Ruta temporal para evitar errores
-productsRouter.get('/', (req, res) => {
-  res.json({ message: 'Products router - En construcción' });
-});
+// GET /api/v1/products - Obtener todos los productos
+router.get('/', getProductsHandler);
 
-// TODO: Implementar rutas de productos
-// productsRouter.get('/', productController.getAllProducts);
-// productsRouter.get('/:id', productController.getProductById);
-// productsRouter.post('/', productController.createProduct);
-// productsRouter.put('/:id', productController.updateProduct);
-// productsRouter.delete('/:id', productController.deleteProduct);
+// GET /api/v1/products/:slug - Obtener un producto por su slug
+router.get('/:slug', getProductHandler);
 
-export default productsRouter;
+export default router;

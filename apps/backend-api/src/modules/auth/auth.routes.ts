@@ -3,7 +3,7 @@ import { Router } from 'express';
 import * as authController from './auth.controller';
 import { authenticate } from '../../middlewares/auth.middleware';
 
-export const authRouter: Router = Router();
+const authRouter: Router = Router();
 
 // =========================================
 // RUTAS PÚBLICAS (sin autenticación)

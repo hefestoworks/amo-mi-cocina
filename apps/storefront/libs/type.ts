@@ -5,6 +5,7 @@ export type Product = {
   slug: string; // Para las URLs amigables, ej: /products/juego-cuchillos-jumbo
   priceUSD: number;
   imageUrl: string;
+  description: string;
   // Añadiremos más campos a futuro (descripción, stock, etc.)
 };
 

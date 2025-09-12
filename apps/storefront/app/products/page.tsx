@@ -1,9 +1,9 @@
-// apps/storefront/app/productos/page.tsx
 
 import { ProductCard } from "@/components/ui/ProductCard";
-import { products } from "@/libs/data";
+import { getAllProducts } from "@/services/product.service";
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const products = await getAllProducts();
   return (
     <div className="container px-4 mx-auto sm:px-6 lg:px-8">
       <h1 className="my-8 text-4xl font-bold text-center">
@@ -14,8 +14,8 @@ export default function ProductsPage() {
         {products.map((product) => (
           <ProductCard
             key={product.slug}
-            title={product.title}
-            price={product.price}
+            title={product.name}
+            price={product.priceUSD}
             slug={product.slug}
             imageUrl={product.imageUrl}
           />

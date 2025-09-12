@@ -18,6 +18,8 @@ model Product {
   description     String         @db.Text // Descripción detallada y atractiva del producto
   price           Float          // Precio base en Dólares (USD)
   stock           Int            @default(0) // Cantidad de inventario disponible
+  slug            String         @unique
+  imageUrl        String
   
   // --- Atributos específicos de Tramontina ---
   line            String?        // Línea del producto (ej: "Plenus", "Polywood", "Century")

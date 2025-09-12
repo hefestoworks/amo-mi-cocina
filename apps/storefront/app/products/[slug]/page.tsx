@@ -1,26 +1,16 @@
 
-import { products } from "@/libs/data";
+import { getProductBySlug } from "@/services/product.service";
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ShoppingCart } from 'lucide-react';
 
-export default function ProductDetailPage({ params }: { params: { slug: string } }) {
+export default async function ProductDetailPage({ params }: { params: { slug: string } }) {
   const { slug } = params;
-
-  // --- CÓDIGO DE DEPURACIÓN ---
-  console.log("INTENTANDO RENDERIZAR PÁGINA DE DETALLE");
-  console.log("Slug recibido:", slug);
-  console.log("Buscando en productos...");
-  // --- FIN DE DEPURACIÓN ---
-
-  const product = products.find((p) => p.slug === slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
-    console.error("¡PRODUCTO NO ENCONTRADO! Devolviendo 404.");
     notFound();
   }
-
-  console.log("Producto encontrado:", product.title);
 
   return (
     <div className="container px-4 py-8 mx-auto sm:px-6 lg:px-8">
@@ -29,16 +19,16 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
         <div className="relative w-full overflow-hidden rounded-lg h-96">
           <Image
             src={product.imageUrl}
-            alt={product.title}
+            alt={product.name}
             fill
             className="object-cover"
           />
         </div>
 
         <div className="flex flex-col">
-          <h1 className="text-4xl font-bold text-gray-900">{product.title}</h1>
+          <h1 className="text-4xl font-bold text-gray-900">{product.name}</h1>
           <p className="my-4 text-3xl font-semibold text-gray-800">
-            {product.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+            {product.priceUSD.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
           </p>
           <p className="leading-relaxed text-gray-600">
             {product.description}
