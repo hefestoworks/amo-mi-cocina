@@ -1,5 +1,5 @@
 
-import express from 'express';
+import express, { Request, Response, Application } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -11,9 +11,10 @@ import authRouter from './modules/auth/auth.routes';
 import productsRouter from './modules/products/product.routes';
 import ordersRouter from './modules/orders/order.routes';
 import usersRouter from './modules/users/user.routes';
-import paymentsRouter from './modules/payments/payments.routes';
+import paymentsRouter from './modules/payments/payment.routes';
+import config from './config';
 
-const app = express();
+const app:Application = express();
 
 // =========================================
 // MIDDLEWARES GLOBALES
@@ -49,18 +50,18 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // =========================================
 
 // 🏥 Health check - Para monitoreo y load balancers
-app.get('/health', (req, res) => {
+app.get('/health', (req:Request, res:Response) => {
   res.status(200).json({
     status: 'OK',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    environment: process.env.NODE_ENV || 'development',
+    environment: config.server.nodeEnv,
     version: process.env.npm_package_version || '1.0.0'
   });
 });
 
 // 📚 Documentación básica de la API
-app.get('/api/docs', (req, res) => {
+app.get('/api/docs', (req:Request, res:Response) => {
   res.json({
     title: 'Amo mi cocina E-commerce API',
     version: '1.0.0',

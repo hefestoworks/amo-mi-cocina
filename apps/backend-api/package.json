@@ -1,7 +1,7 @@
 {
   "name": "backend-api",
   "version": "1.0.0",
-  "description": "API Backend para e-commerce Tramontina",
+  "description": "API Backend para Amo mi cocina e-commerce Tramontina",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -26,29 +26,30 @@
   "author": "HefestoWorks Studio",
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^20.10.0",
-    "@types/express": "^4.17.21",
-    "@types/cors": "^2.8.17",
     "@types/bcryptjs": "^2.4.6",
-    "@types/jsonwebtoken": "^9.0.5",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.23",
     "@types/jest": "^29.5.8",
-    "eslint": "^8.54.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/morgan": "^1.9.9",
+    "@types/node": "^20.10.0",
     "@typescript-eslint/eslint-plugin": "^6.12.0",
     "@typescript-eslint/parser": "^6.12.0",
+    "eslint": "^8.54.0",
     "jest": "^29.7.0",
     "prisma": "^6.15.0",
     "tsx": "^4.6.0",
-    "typescript": "^5.3.2"
+    "typescript": "^5.9"
   },
   "dependencies": {
-    "@prisma/client": "^6.15.0",
-    "express": "^5.1.0",
-    "cors": "^2.8.5",
-    "helmet": "^7.1.0",
-    "morgan": "^1.10.0",
-    "dotenv": "^16.3.1",
+    "@prisma/client": "^6.16.0",
     "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^5.1.0",
+    "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
     "zod": "^3.22.4"
   }
 }

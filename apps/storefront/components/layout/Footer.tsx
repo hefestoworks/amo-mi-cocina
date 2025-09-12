@@ -21,7 +21,7 @@ export function Footer() {
           <div>
             <h3 className="mb-4 text-lg font-semibold">Enlaces Rápidos</h3>
             <ul className="space-y-2">
-              <li><Link href="/productos" className="text-gray-400 hover:text-white">Productos</Link></li>
+              <li><Link href="/products" className="text-gray-400 hover:text-white">Productos</Link></li>
               <li><Link href="/ofertas" className="text-gray-400 hover:text-white">Ofertas</Link></li>
               <li><Link href="/nosotros" className="text-gray-400 hover:text-white">Sobre Nosotros</Link></li>
               <li><Link href="/contacto" className="text-gray-400 hover:text-white">Contacto</Link></li>

@@ -1,68 +1,153 @@
-// /src/modules/auth/auth.controller.ts
 
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import * as authService from './auth.service';
+import { 
+  RegisterUserSchema, 
+  LoginUserSchema, 
+  RefreshTokenSchema, 
+  ChangePasswordSchema,
+  CheckEmailSchema 
+} from './auth.dto';
+import { asyncErrorHandler } from '../../middlewares/error.handler';
 
-export const register = async (req: Request, res: Response) => {
-  try {
-    const { email, name, password } = req.body;
+/**
+ * Registrar nuevo usuario
+ */
+export const register = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // 1. Validar datos de entrada
+  const validatedData = RegisterUserSchema.parse(req.body);
 
-    // Validación simple
-    if (!email || !password || !name) {
-      return res.status(400).json({ message: 'Todos los campos son requeridos' });
+  // 2. Registrar usuario
+  const result = await authService.registerNewUser(validatedData);
+
+  // 3. Respuesta exitosa
+  res.status(201).json({
+    success: true,
+    message: 'Usuario registrado exitosamente',
+    data: {
+      user: result.user,
+      tokens: result.tokens
     }
+  });
+});
 
-    const newUser = await authService.registerNewUser({ email, name, password });
+/**
+ * Iniciar sesión
+ */
+export const login = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // 1. Validar datos de entrada
+  const validatedData = LoginUserSchema.parse(req.body);
 
-    // Excluir la contraseña del usuario antes de enviarlo en la respuesta
-    const { password: _, ...userWithoutPassword } = newUser;
+  // 2. Autenticar usuario
+  const result = await authService.authenticateUser(validatedData);
 
-    res.status(201).json(userWithoutPassword);
-  } catch (error) {
-    res.status(500).json({ message: 'Error al registrar el usuario', error });
-  }
-};
-
-/* export const login = async (req: Request, res: Response) => {
-    try {   
-        const { email, password } = req.body;
-        if (!email || !password) {
-            return res.status(400).json({ message: 'Email y contraseña son requeridos' });
-        }   
-        const { user, token } = await authService.authenticateUser(email, password);
-        // Excluir la contraseña del usuario antes de enviarlo en la respuesta
-        const { password: _, ...userWithoutPassword } = user;
-        res.status(200).json({ user: userWithoutPassword, token });
-    } catch (error) {
-        res.status(401).json({ message: 'Credenciales inválidas', error });
-    }   
-};
-
-export const refreshToken = async (req: Request, res: Response) => {
-    try {
-        const { token } = req.body;
-        if (!token) {
-            return res.status(400).json({ message: 'Token es requerido' });
-        }
-        const newToken = await authService.refreshAuthToken(token);
-        res.status(200).json({ token: newToken });
-    } catch (error) {
-        res.status(401).json({ message: 'Token inválido o expirado', error });
+  // 3. Respuesta exitosa
+  res.status(200).json({
+    success: true,
+    message: 'Inicio de sesión exitoso',
+    data: {
+      user: result.user,
+      tokens: result.tokens
     }
-};
+  });
+});
 
-export const logout = async (req: Request, res: Response) => {
-    try {
-        const { token } = req.body;
-        if (!token) {
-            return res.status(400).json({ message: 'Token es requerido' });
-        }
-        await authService.invalidateAuthToken(token);
-        res.status(200).json({ message: 'Logout exitoso' });
-    } catch (error) {
-        res.status(500).json({ message: 'Error al hacer logout', error });
+/**
+ * Renovar access token
+ */
+export const refreshToken = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // 1. Validar refresh token
+  const { refreshToken } = RefreshTokenSchema.parse(req.body);
+
+  // 2. Renovar tokens
+  const tokens = await authService.refreshAccessToken(refreshToken);
+
+  // 3. Respuesta exitosa
+  res.status(200).json({
+    success: true,
+    message: 'Token renovado exitosamente',
+    data: { tokens }
+  });
+});
+
+/**
+ * Obtener información del usuario actual
+ */
+export const getCurrentUser = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // req.userId viene del middleware authenticate
+  const userId = req.userId!;
+
+  const user = await authService.getCurrentUser(userId);
+
+  res.status(200).json({
+    success: true,
+    data: { user }
+  });
+});
+
+/**
+ * Cambiar contraseña
+ */
+export const changePassword = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // 1. Validar datos
+  const { currentPassword, newPassword } = ChangePasswordSchema.parse(req.body);
+  const userId = req.userId!;
+
+  // 2. Cambiar contraseña
+  const result = await authService.changePassword(userId, currentPassword, newPassword);
+
+  // 3. Respuesta exitosa
+  res.status(200).json({
+    success: true,
+    message: result.message
+  });
+});
+
+/**
+ * Verificar disponibilidad de email
+ */
+export const checkEmailAvailability = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // 1. Validar email
+  const { email } = CheckEmailSchema.parse(req.query);
+
+  // 2. Verificar disponibilidad
+  const result = await authService.checkEmailAvailability(email);
+
+  // 3. Respuesta
+  res.status(200).json({
+    success: true,
+    data: result
+  });
+});
+
+/**
+ * Cerrar sesión (logout)
+ * Nota: En una implementación con JWT stateless, el logout se maneja del lado del cliente
+ * eliminando los tokens. Aquí solo confirmamos la acción.
+ */
+export const logout = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // En una implementación más avanzada, podrías:
+  // 1. Agregar el token a una blacklist
+  // 2. Almacenar tokens activos en Redis y eliminarlos
+  // 3. Usar refresh tokens con revocación en base de datos
+
+  res.status(200).json({
+    success: true,
+    message: 'Sesión cerrada exitosamente'
+  });
+});
+
+/**
+ * Validar token actual (útil para verificar si el usuario está autenticado)
+ */
+export const validateToken = asyncErrorHandler(async (req: Request, res: Response): Promise<void> => {
+  // Si llegamos aquí, el middleware authenticate ya validó el token
+  res.status(200).json({
+    success: true,
+    message: 'Token válido',
+    data: {
+      user: req.user,
+      valid: true
     }
-};*/
-
-// Puedes agregar más controladores relacionados con la autenticación aquí
-
+  });
+});

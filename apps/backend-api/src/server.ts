@@ -1,13 +1,10 @@
 import { PrismaClient } from '@prisma/client';
-import * as dotenv from 'dotenv';
-
-//Cargar variables de entorno
-dotenv.config();
+import config from './config';
 
 // Importar la aplicación Express
 import app from './app';
 
-const PORT = process.env.PORT || 3001;
+const PORT = config.server.port;
 const prisma = new PrismaClient();
 
 // Función para conectar a la base de datos

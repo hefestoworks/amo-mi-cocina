@@ -17,7 +17,7 @@ export function Navbar() {
 
           {/* Sección Central: Enlaces de Navegación (visible en pantallas grandes) */}
           <nav className="hidden md:flex md:items-center md:space-x-8">
-            <Link href="/productos" className="font-medium text-gray-600 hover:text-gray-900">
+            <Link href="/products" className="font-medium text-gray-600 hover:text-gray-900">
               Productos
             </Link>
             <Link href="/ofertas" className="font-medium text-gray-600 hover:text-gray-900">

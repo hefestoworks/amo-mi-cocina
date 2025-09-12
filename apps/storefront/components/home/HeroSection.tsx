@@ -9,10 +9,9 @@ export function HeroSection() {
             <Image
                 src="/images/hero-background.jpg" // Asegúrate de que esta ruta sea correcta
                 alt="Fondo de la sección Hero con utensilios de cocina"
-                layout="fill" // Hace que la imagen llene el contenedor padre
-                objectFit="cover" // Cubre el área manteniendo el aspecto
+                fill // Hace que la imagen llene el contenedor padre
                 quality={80} // Calidad de la imagen (0-100)
-                className="absolute inset-0 z-0" // Asegura que esté en el fondo y se posicione correctamente
+                className="absolute inset-0 z-0 object-cover" // Asegura que esté en el fondo y se posicione correctamente
             />
 
             {/* Overlay oscuro para mejorar la legibilidad del texto */}

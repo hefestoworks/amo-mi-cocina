@@ -14,20 +14,19 @@ type ProductCardProps = {
 export function ProductCard({ imageUrl, title, price, slug }: ProductCardProps) {
   return (
     <div className="overflow-hidden transition-shadow duration-300 border border-gray-200 rounded-lg shadow-sm hover:shadow-lg group">
-      <Link href={`/productos/${slug}`}>
+      <Link href={`/products/${slug}`}>
         <div className="relative w-full h-64 bg-gray-100">
           <Image
             src={imageUrl}
             alt={title}
-            layout="fill"
-            objectFit="cover"
-            className="transition-transform duration-300 group-hover:scale-105"
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </div>
       </Link>
       <div className="p-4">
         <h3 className="text-lg font-semibold text-gray-800 truncate">
-          <Link href={`/productos/${slug}`} className="hover:text-amber-600">
+          <Link href={`/products/${slug}`} className="hover:text-amber-600">
             {title}
           </Link>
         </h3>
