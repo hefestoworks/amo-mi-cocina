@@ -45,9 +45,9 @@ export const config = {
   // JWT y autenticación
   auth: {
     jwtSecret: process.env.JWT_SECRET!,
-    jwtExpiresIn: (process.env.JWT_EXPIRES_IN || '24h') as string,
-    refreshSecret: process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET!,
-    refreshExpiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as string,
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN! || '24h',
+    refreshSecret: process.env.JWT_REFRESH_SECRET! || process.env.JWT_SECRET!,
+    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN! || '7d',
     bcryptSaltRounds: parseInt(process.env.BCRYPT_SALT_ROUNDS || '12')
   },
 
