@@ -1,7 +1,7 @@
 import jwt, { SignOptions } from "jsonwebtoken";
 import { User } from "@prisma/client";
 import config from "../config";
-import ms from "ms";
+import ms, { StringValue } from "ms";
 import {
   InvalidTokenError,
   TokenExpiredError,
@@ -113,19 +113,11 @@ export const generateTokenPair = (
     const { jwtSecret, refreshSecret, jwtExpiresIn, refreshExpiresIn } =
       getValidatedJWTConfig();
 
-    //Convertir jwtExpiresIn a milisegundos para pasar a SignOptions
-    const valueInMs = ms(parseFloat(jwtExpiresIn));
-    const jwtExpiresInSeconds = valueInMs
-      ? Math.floor(parseFloat(valueInMs) / 1000)
-      : 86400; // Default a 24h si ms falla
-
-    //Convertir refreshExpiresIn a milisegundos para pasar a SignOptions
-    const refreshValueInMs = ms(parseFloat(refreshExpiresIn));
-    const refreshExpiresInSeconds = refreshValueInMs
-      ? Math.floor(parseFloat(refreshValueInMs) / 1000)
-      : 604800; // Default a 7d si ms falla
-
-    // 2. Crear payload consistente
+    //Convertir jwtExpiresIn a segundos para pasar a SignOptions
+    const jwtExpiresInSeconds = Math.floor(ms(jwtExpiresIn as StringValue) / 1000);
+    const refreshExpiresInSeconds = Math.floor(ms(refreshExpiresIn as StringValue) / 1000);
+    
+   //2.Crear payload consistente
     const payload: TokenPayload = {
       userId: user.id,
       email: user.email,
@@ -206,9 +198,9 @@ export const verifyRefreshToken = (token: string): TokenPayload => {
     }) as TokenPayload;
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
-      throw new Error("REFRESH_TOKEN_EXPIRED");
+      throw new TokenExpiredError();
     } else if (error instanceof jwt.JsonWebTokenError) {
-      throw new Error("INVALID_REFRESH_TOKEN");
+      throw new InvalidTokenError();
     }
     throw error;
   }
