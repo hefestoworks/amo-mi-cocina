@@ -1,11 +1,10 @@
 
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-import { PrismaClient, User } from '@prisma/client';
-import config from '../config';
+import { User } from '@prisma/client';
 import { AppError } from './error.handler';
+import prisma from '../lib/prisma';
+import { verifyAccessToken, extractTokenFromHeader } from '../utils/jwt.utils';
 
-const prisma = new PrismaClient();
 
 // Extender la interfaz Request para incluir user
 declare global {
@@ -17,15 +16,6 @@ declare global {
   }
 }
 
-// Interfaz para el payload del JWT
-interface JwtPayload {
-  userId: string;
-  email: string;
-  role: string;
-  iat: number;
-  exp: number;
-}
-
 /**
  * Middleware para verificar token JWT y autenticar usuario
  */
@@ -35,26 +25,14 @@ export const authenticate = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // 1. Extraer token del header Authorization
-    const authHeader = req.headers.authorization;
+    const token = extractTokenFromHeader(req.headers.authorization);
     
-    if (!authHeader) {
+    if (!token) {
       throw new AppError('Token de acceso requerido', 401);
     }
+    
+    const decoded = verifyAccessToken(token);
 
-    // Formato esperado: "Bearer <token>"
-    const token = authHeader.startsWith('Bearer ')
-      ? authHeader.slice(7)
-      : authHeader;
-
-    if (!token) {
-      throw new AppError('Formato de token inválido', 401);
-    }
-
-    // 2. Verificar y decodificar el token
-    const decoded = jwt.verify(token, config.auth.jwtSecret) as JwtPayload;
-
-    // 3. Buscar el usuario en la base de datos
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: {
@@ -63,30 +41,20 @@ export const authenticate = async (
         name: true,
         role: true,
         createdAt: true,
-        updatedAt: true
-        // Excluimos la password por seguridad
-      }
+        updatedAt: true,
+      },
     });
 
     if (!user) {
       throw new AppError('Usuario no encontrado o token inválido', 401);
     }
 
-    // 4. Adjuntar usuario a la request
     req.user = user as User;
     req.userId = user.id;
 
     next();
   } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      next(new AppError('Token inválido', 401));
-    } else if (error instanceof jwt.TokenExpiredError) {
-      next(new AppError('Token expirado', 401));
-    } else if (error instanceof AppError) {
-      next(error);
-    } else {
-      next(new AppError('Error de autenticación', 401));
-    }
+    next(error);
   }
 };
 
@@ -130,25 +98,14 @@ export const optionalAuth = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const authHeader = req.headers.authorization;
-    
-    if (!authHeader) {
-      // No hay token, continúa sin usuario
-      next();
-      return;
-    }
-
-    const token = authHeader.startsWith('Bearer ')
-      ? authHeader.slice(7)
-      : authHeader;
-
+    const token = extractTokenFromHeader(req.headers.authorization);
+      
     if (!token) {
-      next();
-      return;
+      return next();
     }
 
     // Intentar verificar el token
-    const decoded = jwt.verify(token, config.auth.jwtSecret) as JwtPayload;
+    const decoded = verifyAccessToken(token);
     
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
@@ -172,41 +129,6 @@ export const optionalAuth = async (
     // Si hay error en el token opcional, simplemente continúa sin usuario
     next();
   }
-};
-
-/**
- * Función helper para generar tokens JWT
- */
-export const generateTokens = (user: { id: string; email: string; role: string }) => {
-  const payload = {
-    userId: user.id,
-    email: user.email,
-    role: user.role
-  };
-
-  const accessToken = jwt.sign(
-    payload,
-    config.auth.jwtSecret,
-    { expiresIn: config.auth.jwtExpiresIn }
-  );
-
-  const refreshToken = jwt.sign(
-    payload,
-    config.auth.refreshSecret,
-    { expiresIn: config.auth.refreshExpiresIn }
-  );
-
-  return {
-    accessToken,
-    refreshToken
-  };
-};
-
-/**
- * Función helper para verificar refresh token
- */
-export const verifyRefreshToken = (refreshToken: string): JwtPayload => {
-  return jwt.verify(refreshToken, config.auth.refreshSecret) as JwtPayload;
 };
 
 /**

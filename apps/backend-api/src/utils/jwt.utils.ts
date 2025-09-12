@@ -2,6 +2,7 @@
 import jwt from 'jsonwebtoken';
 import { User } from '@prisma/client';
 import config from '../config';
+import { InvalidTokenError, TokenExpiredError } from '@/middlewares/error.handler';
 
 export interface TokenPayload {
   userId: string;
@@ -16,40 +17,131 @@ export interface TokenPair {
   refreshToken: string;
 }
 
+interface JwtConfig {
+  jwtSecret: string;
+  refreshSecret: string;
+  jwtExpiresIn: string;
+  refreshExpiresIn: string;
+}
+
+
+// ========================================
+// FUNCIONES DE VALIDACIÓN Y SEGURIDAD
+// ========================================
+
+/**
+ * Valida que un valor sea una cadena no vacía
+ * Esta función actúa como "type guard" para TypeScript
+ */
+const validateStringConfig = (value: unknown, configName: string): string => {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new Error(`Configuración inválida: ${configName} debe ser una cadena no vacía`);
+  }
+  return value;
+};
+
+/**
+ * Valida específicamente los valores de expiración de JWT
+ * Acepta formatos como: '1h', '24h', '7d', '30m', etc.
+ */
+const validateExpirationFormat = (value: string, configName: string): string => {
+  // Patrón para validar formatos de tiempo válidos para JWT
+  const timeFormatRegex = /^(\d+[smhdwy]|\d+)$/i;
+  
+  if (!timeFormatRegex.test(value)) {
+    throw new Error(
+      `Configuración inválida: ${configName} debe tener formato válido (ej: '1h', '24h', '7d')`
+    );
+  }
+  
+  return value;
+};
+
+/**
+ * Obtiene y valida la configuración JWT necesaria
+ * Esta función centraliza toda la validación y actúa como "assertion function"
+ */
+const getValidatedJWTConfig = () : JwtConfig => {
+  // Validar secretos
+  const jwtSecret = validateStringConfig(config.auth.jwtSecret, 'JWT_SECRET');
+  const refreshSecret = validateStringConfig(config.auth.refreshSecret, 'JWT_REFRESH_SECRET');
+  
+  // Validar tiempos de expiración con formato específico
+  const jwtExpiresIn = validateExpirationFormat(
+    validateStringConfig(config.auth.jwtExpiresIn, 'JWT_EXPIRES_IN'),
+    'JWT_EXPIRES_IN'
+  );
+  
+  const refreshExpiresIn = validateExpirationFormat(
+    validateStringConfig(config.auth.refreshExpiresIn, 'JWT_REFRESH_EXPIRES_IN'), 
+    'JWT_REFRESH_EXPIRES_IN'
+  );
+  
+  return {
+    jwtSecret,
+    refreshSecret,
+    jwtExpiresIn,
+    refreshExpiresIn
+  };
+};
+
+// ========================================
+// FUNCIONES PRINCIPALES DE JWT
+// ========================================
+
 /**
  * Genera un par de tokens (access y refresh) para un usuario
  */
 export const generateTokenPair = (user: Pick<User, 'id' | 'email' | 'role'>): TokenPair => {
-  const payload: TokenPayload = {
-    userId: user.id,
-    email: user.email,
-    role: user.role
-  };
+  try {
+    // 1. Validar configuración antes de usar
+    const jwtConfig = getValidatedJWTConfig();
+    
+    // 2. Crear payload consistente
+    const payload: TokenPayload = {
+      userId: user.id,
+      email: user.email,
+      role: user.role
+    };
 
-  const accessToken = jwt.sign(
-    payload,
-    config.auth.jwtSecret,
-    { 
-      expiresIn: config.auth.jwtExpiresIn,
-      issuer: 'tramontina-ecommerce',
-      audience: 'tramontina-users'
+    // 3. Generar access token con configuración validada
+    // TypeScript ahora está 100% seguro de que los tipos son correctos
+    const accessToken = jwt.sign(
+      payload,
+      jwtConfig.jwtSecret,
+      { 
+        expiresIn: jwtConfig.jwtExpiresIn,
+        issuer: 'tramontina-ecommerce',
+        audience: 'tramontina-users',
+        algorithm: 'HS256' // Especificar algoritmo explícitamente
+      }
+    );
+
+    // 4. Generar refresh token con configuración validada
+    const refreshToken = jwt.sign(
+      payload,
+      jwtConfig.refreshSecret,
+      { 
+        expiresIn: jwtConfig.refreshExpiresIn,
+        issuer: 'tramontina-ecommerce',
+        audience: 'tramontina-users',
+        algorithm: 'HS256'
+      }
+    );
+
+    return {
+      accessToken,
+      refreshToken
+    };
+    
+  } catch (error) {
+    // Convertir errores de configuración en errores más específicos
+    if (error instanceof Error && error.message.includes('Configuración inválida')) {
+      throw new Error(`Error de configuración JWT: ${error.message}`);
     }
-  );
-
-  const refreshToken = jwt.sign(
-    payload,
-    config.auth.refreshSecret,
-    { 
-      expiresIn: config.auth.refreshExpiresIn,
-      issuer: 'tramontina-ecommerce',
-      audience: 'tramontina-users'
-    }
-  );
-
-  return {
-    accessToken,
-    refreshToken
-  };
+    
+    throw new Error(`Error al generar tokens JWT: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+  }
 };
 
 /**
@@ -57,15 +149,19 @@ export const generateTokenPair = (user: Pick<User, 'id' | 'email' | 'role'>): To
  */
 export const verifyAccessToken = (token: string): TokenPayload => {
   try {
-    return jwt.verify(token, config.auth.jwtSecret, {
+    const jwtConfig = getValidatedJWTConfig();
+    
+    return jwt.verify(token, jwtConfig.jwtSecret, {
       issuer: 'tramontina-ecommerce',
-      audience: 'tramontina-users'
+      audience: 'tramontina-users',
+      algorithms: ['HS256'] // Especificar algoritmos permitidos
     }) as TokenPayload;
+    
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
-      throw new Error('ACCESS_TOKEN_EXPIRED');
+      throw new TokenExpiredError();
     } else if (error instanceof jwt.JsonWebTokenError) {
-      throw new Error('INVALID_ACCESS_TOKEN');
+      throw new InvalidTokenError();
     }
     throw error;
   }
@@ -76,10 +172,14 @@ export const verifyAccessToken = (token: string): TokenPayload => {
  */
 export const verifyRefreshToken = (token: string): TokenPayload => {
   try {
-    return jwt.verify(token, config.auth.refreshSecret, {
+    const jwtConfig = getValidatedJWTConfig();
+    
+    return jwt.verify(token, jwtConfig.refreshSecret, {
       issuer: 'tramontina-ecommerce',
-      audience: 'tramontina-users'
+      audience: 'tramontina-users',
+      algorithms: ['HS256']
     }) as TokenPayload;
+    
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
       throw new Error('REFRESH_TOKEN_EXPIRED');
